@@ -199,38 +199,44 @@ async function StartUnityInstance_IfUnloaded() {
         console.error("Unity initialization failed:", error);
     }
 }
-        async function InitYSDK() {
-            try {
-                if (LocalHost()) return;
+  
+async function InitYSDK() {
+    console.log("Init Yandex SDK");
 
-                console.log('Init Yandex SDK');
-                ysdk = await YaGames.init();
+    try {
+        if (typeof window.YaGames === "function") {
+            ysdk = await window.YaGames.init();
 
-                FullAdShow(); // First ad true
+            console.log("Yandex SDK initialized");
 
-                // Additional init modules
-                cloudSaves = await LoadCloud();
-                console.log('Init Storage ysdk');
+            FullAdShow();
 
-                paymentsData = await GetPayments();
-                console.log('Init Payments ysdk');
+            cloudSaves = await LoadCloud();
+            console.log("Init Storage ysdk");
 
-                InitLeaderboards();
-                console.log('Init Leaderboards');
+            paymentsData = await GetPayments();
+            console.log("Init Payments ysdk");
 
-                environmentData = await RequestingEnvironmentData();
-                console.log('Init Envir ysdk');
+            InitLeaderboards();
+            console.log("Init Leaderboards");
 
-                playerData = await InitPlayer();
-                console.log('Init Player ysdk');
+            environmentData = await RequestingEnvironmentData();
+            console.log("Init Envir ysdk");
 
-
-            } catch (e) {
-                console.error('CRASH Initialization SDK: ', e);
-            }
-
-            StartUnityInstance_IfUnloaded();
+            playerData = await InitPlayer();
+            console.log("Init Player ysdk");
+        } else {
+            console.warn(
+                "Yandex SDK unavailable. Starting game without Yandex."
+            );
         }
+    } catch (e) {
+        console.error("Yandex SDK initialization failed:", e);
+    }
+
+    await StartUnityInstance_IfUnloaded();
+}
+
 
         function InitGame() {
             console.log('Init Game Success');
