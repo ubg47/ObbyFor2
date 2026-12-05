@@ -135,46 +135,70 @@
             });
         }
 
-        let StartUnityInstance;
-        let myGameInstance = null;
-        let ysdk = null;
-        let player = null;
-        let payments = null;
-        let initGame = false;
-        let nowFullAdOpen = false;
+     
+let StartUnityInstance = null;
+let myGameInstance = null;
+let ysdk = null;
+let player = null;
+let payments = null;
+let initGame = false;
+let nowFullAdOpen = false;
 
-        const script = document.createElement("script");
-        script.src = loaderUrl;
-        script.onload = () => {
-            StartUnityInstance = function () {
-                createUnityInstance(canvas, config, (progress) => {
+let unityInstancePromise = null;
+
+const script = document.createElement("script");
+script.src = loaderUrl;
+
+const unityLoaderReady = new Promise((resolve, reject) => {
+    script.onload = () => {
+        console.log("Unity loader ready");
+
+        StartUnityInstance = function () {
+            if (unityInstancePromise) {
+                return unityInstancePromise;
+            }
+
+            unityInstancePromise = createUnityInstance(
+                canvas,
+                config,
+                (progress) => {
                     spinner.style.display = "none";
                     progressBarEmpty.style.display = "";
                     progressBarFull.style.width = `${100 * progress}%`;
-                }).then((unityInstance) => {
-                    myGameInstance = unityInstance;
-                    loadingCover.style.display = "none";
-                }).catch((message) => {
-                    console.error(message);
-                });
-            };
-            if (LocalHost())
-                StartUnityInstance_IfUnloaded();
+                }
+            ).then((unityInstance) => {
+                myGameInstance = unityInstance;
+                loadingCover.style.display = "none";
+                console.log("Unity started successfully");
+                return unityInstance;
+            }).catch((error) => {
+                unityInstancePromise = null;
+                console.error("Unity startup failed:", error);
+                throw error;
+            });
+
+            return unityInstancePromise;
         };
 
-        function StartUnityInstance_IfUnloaded() {
-            if (spinner.style.display !== "none")
-                StartUnityInstance();
-        }
+        resolve();
+    };
 
-        function LocalHost() {
-            var host = window.location.hostname;
-            if (host == "localhost" || host == "127.0.0.1")
-                return true;
-            else return false;
-        }
+    script.onerror = () => {
+        reject(new Error("Failed to load Unity loader: " + loaderUrl));
+    };
+});
 
-        InitYSDK();
+async function StartUnityInstance_IfUnloaded() {
+    try {
+        await unityLoaderReady;
+
+        if (!myGameInstance) {
+            await StartUnityInstance();
+        }
+    } catch (error) {
+        console.error("Unity initialization failed:", error);
+    }
+}
         async function InitYSDK() {
             try {
                 if (LocalHost()) return;
