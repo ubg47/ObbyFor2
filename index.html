@@ -200,6 +200,7 @@ async function StartUnityInstance_IfUnloaded() {
     }
 }
   
+
 async function InitYSDK() {
     console.log("Init Yandex SDK");
 
@@ -226,9 +227,7 @@ async function InitYSDK() {
             playerData = await InitPlayer();
             console.log("Init Player ysdk");
         } else {
-            console.warn(
-                "Yandex SDK unavailable. Starting game without Yandex."
-            );
+            console.warn("Yandex SDK unavailable. Running standalone.");
         }
     } catch (e) {
         console.error("Yandex SDK initialization failed:", e);
@@ -840,16 +839,21 @@ async function InitYSDK() {
             });
         }
 
-        function NotAuthorized() {
-            let authJson = {
-                "playerAuth": "rejected",
-                "playerName": "unauthorized",
-                "playerId": "unauthorized",
-                "playerPhoto": "unknown",
-                "payingStatus": player.getPayingStatus()
-            };
-            return JSON.stringify(authJson);
-        }
+
+function NotAuthorized() {
+    let authJson = {
+        "playerAuth": "rejected",
+        "playerName": "unauthorized",
+        "playerId": "unauthorized",
+        "playerPhoto": "unknown",
+        "payingStatus": player
+            ? player.getPayingStatus()
+            : "unknown"
+    };
+
+    return JSON.stringify(authJson);
+}
+
 
         function OpenAuthDialog() {
             if (ysdk !== null) {
@@ -866,8 +870,10 @@ async function InitYSDK() {
             }
         }
 
+document.body.appendChild(script);
 
-        document.body.appendChild(script);
+// Initialize after all game functions are defined.
+InitYSDK();
     </script>
 </body>
 </html>
